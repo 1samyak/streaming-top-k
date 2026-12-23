@@ -1,30 +1,26 @@
-# Streaming Top K
+# Streaming top K
 
-Keep the largest k items from a stream without retaining all observations; optional custom key and stable tie ordering.
+To keep the three highest-latency requests from a large log, retaining and sorting the whole log is wasteful. `TopK` stores only the best candidates and keeps the earlier item on equal keys.
 
-## Use
+## Example
 
-Python 3.10+; no external dependencies. From this directory:
+Python 3.10+, no dependencies:
 
 ```python
 from streaming_topk import TopK
-
-best = TopK(2)
-for value in [5, 1, 9, 4, 9]:
-    best.add(value)
-assert best.items() == [9, 9]
+slowest = TopK(3, key=lambda item: item[1])
+slowest.extend([("search", 420), ("auth", 15), ("upload", 700), ("export", 420), ("home", 12)])
+print(slowest.items())
 ```
 
-## Tests
+```text
+[('upload', 700), ('search', 420), ('export', 420)]
+```
+
+The largest keys win; `items()` returns descending order with stable ties. The bounded heap stores O(k) values and accepted updates take O(log k); output sorting takes O(k log k). Duplicates are preserved, mutable key semantics and NaN are unsafe, and this is global top-k, not a sliding window.
 
 ```sh
 python -m unittest -v
 ```
-
-## Design and limitations
-
-Uses O(k) storage and O(log k) per accepted update; items() sorts the retained items in O(k log k). Duplicates are not removed. Keys must be mutually orderable and must not have NaN or inconsistent comparison semantics. The key is evaluated at insertion and should not depend on mutable state. Global top-k is maintained, not a sliding window.
-
-## License
 
 MIT.
